@@ -1,7 +1,6 @@
 class DogrulamaHatasi(ValueError):
-    """Doğrulama hataları için temel sınıf."""
-    pass
-
+    def __init__(self, mesaj="Girilen bilgi geçersiz."):
+        super().__init__(mesaj)
 
 class StokYetersizHatasi(DogrulamaHatasi):
     """Stok yetersiz olduğunda fırlatılır."""
