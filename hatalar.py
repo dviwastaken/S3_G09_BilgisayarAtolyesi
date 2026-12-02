@@ -3,9 +3,8 @@ class DogrulamaHatasi(ValueError):
         super().__init__(mesaj)
 
 class StokYetersizHatasi(DogrulamaHatasi):
-    """Stok yetersiz olduğunda fırlatılır."""
-    pass
-
+    def __init__(self, mesaj="Stokta yeterli parça yok."):
+        super().__init__(mesaj)
 
 class GecersizDurumGecisiHatasi(DogrulamaHatasi):
     """Geçersiz durum geçişinde fırlatılır."""
