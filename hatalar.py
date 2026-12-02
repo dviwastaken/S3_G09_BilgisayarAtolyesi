@@ -7,5 +7,5 @@ class StokYetersizHatasi(DogrulamaHatasi):
         super().__init__(mesaj)
 
 class GecersizDurumGecisiHatasi(DogrulamaHatasi):
-    """Geçersiz durum geçişinde fırlatılır."""
-    pass
+    def __init__(self, mesaj="Bu durum geçişi yapılamaz."):
+        super().__init__(mesaj)
