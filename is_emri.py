@@ -13,3 +13,13 @@ class IsEmri:
         self.durum = durum
         self.iscilik_ucreti = iscilik_ucreti
         self.kalemler = []
+
+    def kalem_ekle(self, parca_id, adet, birim_fiyat):
+        if adet <= 0:
+            raise DogrulamaHatasi(f"Adet sıfırdan büyük olmalı: {adet}")
+        for kalem in self.kalemler:
+            if kalem["parca_id"] == parca_id:
+                kalem["adet"] += adet
+                return
+        self.kalemler.append(
+            {"parca_id": parca_id, "adet": adet, "birim_fiyat": birim_fiyat})
