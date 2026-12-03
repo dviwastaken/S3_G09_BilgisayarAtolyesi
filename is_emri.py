@@ -21,5 +21,11 @@ class IsEmri:
             if kalem["parca_id"] == parca_id:
                 kalem["adet"] += adet
                 return
-        self.kalemler.append(
-            {"parca_id": parca_id, "adet": adet, "birim_fiyat": birim_fiyat})
+        self.kalemler.append({"parca_id": parca_id, "adet": adet, "birim_fiyat": birim_fiyat})
+
+    def kalem_cikar(self, parca_id):
+        for sira, kalem in enumerate(self.kalemler):
+            if kalem["parca_id"] == parca_id:
+                self.kalemler.pop(sira)
+                return
+        raise DogrulamaHatasi(f"Çıkarılmak istenen parça listede yok: {parca_id}")
