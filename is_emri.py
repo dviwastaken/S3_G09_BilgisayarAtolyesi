@@ -29,3 +29,9 @@ class IsEmri:
                 self.kalemler.pop(sira)
                 return
         raise DogrulamaHatasi(f"Çıkarılmak istenen parça listede yok: {parca_id}")
+
+    def toplam_maliyet(self):
+        toplam = self.iscilik_ucreti
+        for kalem in self.kalemler:
+            toplam += kalem["adet"] * kalem["birim_fiyat"]
+        return toplam
