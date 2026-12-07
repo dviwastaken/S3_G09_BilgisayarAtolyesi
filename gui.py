@@ -3,19 +3,26 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtCore import QEvent, QPointF, QRegularExpression, Qt
 from PySide6.QtGui import (
-    QColor, QCursor, QFont, QGuiApplication, QKeySequence, QPainter, QPen, QShortcut)
+    QColor, QCursor, QFont, QGuiApplication, QKeySequence, QPainter, QPen,
+    QRegularExpressionValidator, QShortcut)
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QGridLayout,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QListView, QMainWindow, QMessageBox, QPushButton, QStackedWidget, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget)
 
+from cihaz import MAX_UZUNLUK
+from kisi import AD_SOYAD_MAX, EPOSTA_MAX, TELEFON_MAX
 from veritabani import DURUMLAR, CIHAZ_TURLERI
 
 AYAR_DOSYASI = Path(__file__).with_name("ayarlar.json")
 DUSUK_STOK = 3
+# sayi kutularinda en fazla kac karakter yazilabilsin
+SAYI_LIMITI = {"sayi": 9, "ondalik": 12}
+ACIKLAMA_MAX = 200
+PARCA_AD_MAX = 60
 YENI_EKLE = "+ Yeni ekle"  # açılır menülerin en sonundaki özel seçenek
 
 _ARAMA_TABLOSU = str.maketrans({
@@ -488,6 +495,12 @@ class CrudSekmesi(QWidget):
                         lambda i, w=w, modul=a["yeni"]: self._yeni_secildi(w, i, modul))
             else:
                 w = QLineEdit()
+                limit = a.get("limit") or SAYI_LIMITI.get(a["tur"])
+                if limit:
+                    w.setMaxLength(limit)  # izin verilenden fazlasi yazilamasin
+                if a.get("karakterler"):
+                    w.setValidator(QRegularExpressionValidator(
+                        QRegularExpression(a["karakterler"])))
             w.setObjectName("alan")
             form.addWidget(etiket, 2 * satir, sutun)
             form.addWidget(w, 2 * satir + 1, sutun)
@@ -728,6 +741,7 @@ class IsEmriSekmesi(CrudSekmesi):
         self.adet_girisi = QLineEdit("1")
         self.adet_girisi.setObjectName("kutu")
         self.adet_girisi.setFixedWidth(60)
+        self.adet_girisi.setMaxLength(SAYI_LIMITI["sayi"])
         satir.addWidget(self.parca_kutu)
         satir.addWidget(self.adet_girisi)
         for metin, komut, tur in (("Ekle", self.parca_ekle, "birincil"),
@@ -1085,9 +1099,12 @@ class Uygulama(QMainWindow):
         return self._sayfa(
             CrudSekmesi, ad="Müşteri", servis=self.servisler.musteri,
             alanlar=[
-                {"anahtar": "ad_soyad", "etiket": "Ad soyad", "tur": "metin"},
-                {"anahtar": "telefon", "etiket": "Telefon", "tur": "metin"},
-                {"anahtar": "eposta", "etiket": "E-posta", "tur": "metin"}],
+                {"anahtar": "ad_soyad", "etiket": "Ad soyad", "tur": "metin",
+                 "limit": AD_SOYAD_MAX},
+                {"anahtar": "telefon", "etiket": "Telefon", "tur": "metin",
+                 "limit": TELEFON_MAX, "karakterler": r"[0-9+\-() ]*"},
+                {"anahtar": "eposta", "etiket": "E-posta", "tur": "metin",
+                 "limit": EPOSTA_MAX}],
             liste_ogesi=musteri_ogesi)
 
     def _cihaz_sekmesi(self):
@@ -1102,9 +1119,12 @@ class Uygulama(QMainWindow):
                      for m in musteriler.listele()]},
                 {"anahtar": "tur", "etiket": "Tür", "tur": "secim",
                  "secenekler": CIHAZ_TURLERI},
-                {"anahtar": "marka", "etiket": "Marka", "tur": "metin"},
-                {"anahtar": "model", "etiket": "Model", "tur": "metin"},
-                {"anahtar": "seri_no", "etiket": "Seri no", "tur": "metin"}],
+                {"anahtar": "marka", "etiket": "Marka", "tur": "metin",
+                 "limit": MAX_UZUNLUK},
+                {"anahtar": "model", "etiket": "Model", "tur": "metin",
+                 "limit": MAX_UZUNLUK},
+                {"anahtar": "seri_no", "etiket": "Seri no", "tur": "metin",
+                 "limit": MAX_UZUNLUK}],
             liste_ogesi=cihaz_ogesi)
 
     def _is_emri_sekmesi(self):
@@ -1122,7 +1142,8 @@ class Uygulama(QMainWindow):
                      for c in cihazlar.listele()]},
                 {"anahtar": "durum", "etiket": "Durum", "tur": "secim",
                  "secenekler": DURUMLAR},
-                {"anahtar": "aciklama", "etiket": "Açıklama", "tur": "metin"},
+                {"anahtar": "aciklama", "etiket": "Açıklama", "tur": "metin",
+                 "limit": ACIKLAMA_MAX},
                 {"anahtar": "iscilik_ucreti", "etiket": "İşçilik (TL)",
                  "tur": "ondalik"}],
             liste_ogesi=is_emri_ogesi)
@@ -1131,7 +1152,8 @@ class Uygulama(QMainWindow):
         return self._sayfa(
             CrudSekmesi, ad="Parça", servis=self.servisler.parca,
             alanlar=[
-                {"anahtar": "ad", "etiket": "Parça adı", "tur": "metin"},
+                {"anahtar": "ad", "etiket": "Parça adı", "tur": "metin",
+                 "limit": PARCA_AD_MAX},
                 {"anahtar": "birim_fiyat", "etiket": "Birim fiyat (TL)",
                  "tur": "ondalik"},
                 {"anahtar": "stok", "etiket": "Stok adedi", "tur": "sayi"}],

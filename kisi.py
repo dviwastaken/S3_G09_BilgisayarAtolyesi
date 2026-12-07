@@ -3,6 +3,11 @@ from abc import ABC, abstractmethod
 
 from hatalar import DogrulamaHatasi
 
+# GUI'deki yazi kutulari da bu sinirlari kullaniyor
+AD_SOYAD_MAX = 60
+TELEFON_MAX = 18  # "+90 (555) 111-2233" gibi bicimler sigsin diye
+EPOSTA_MAX = 100
+
 # telefon 10 ile 12 rakam arasinda olmali (basinda +90 olabilir diye 12)
 TELEFON_DESENI = re.compile(r"\d{10,12}")
 EPOSTA_DESENI = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
@@ -29,6 +34,8 @@ class Kisi(ABC):
         deger = deger.strip()
         if deger == "":
             raise DogrulamaHatasi("Ad soyad boş olamaz.")
+        if len(deger) > AD_SOYAD_MAX:
+            raise DogrulamaHatasi(f"Ad soyad en fazla {AD_SOYAD_MAX} karakter olabilir.")
         self._ad_soyad = deger
 
     @property
@@ -41,6 +48,8 @@ class Kisi(ABC):
         if deger is None:
             deger = ""
         deger = deger.strip()
+        if len(deger) > TELEFON_MAX:
+            raise DogrulamaHatasi(f"Telefon en fazla {TELEFON_MAX} karakter olabilir.")
         if deger != "":
             # bosluk, tire, parantez ve + isaretlerini at, geriye rakam kalsin
             sadece_rakam = re.sub(r"[\s\-()+]", "", deger)
@@ -58,6 +67,8 @@ class Kisi(ABC):
         if deger is None:
             deger = ""
         deger = deger.strip()
+        if len(deger) > EPOSTA_MAX:
+            raise DogrulamaHatasi(f"E-posta en fazla {EPOSTA_MAX} karakter olabilir.")
         if deger != "" and not EPOSTA_DESENI.fullmatch(deger):
             raise DogrulamaHatasi("E-posta biçimi geçersiz.")
         self._eposta = deger

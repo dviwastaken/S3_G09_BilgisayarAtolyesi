@@ -124,7 +124,8 @@ def test_is_emri_kalemleri_durum_ve_filtre(uyg):
 
     ie.durum_ilerlet()
     assert mesajlar[-1][0] == "bilgi"
-    assert ie.maliyet_etiketi.text() == "—"
+    # 200 TL iscilik + 2 adet x 450,50 TL parca
+    assert ie.maliyet_etiketi.text() == gui.tl(1101)
 
     ie.kalem_sec(1)
     ie.parca_cikar()
@@ -202,3 +203,54 @@ def test_baslik_turkce_kucuk_harf(uyg):
     pencere.modul_ac("İş Emirleri")
     assert pencere.sayfalar["İş Emirleri"].baslik_etiketi.text() == "Yeni iş emri"
     assert gui.kucuk_harf("İŞ EMRİ I") == "iş emri ı"
+
+
+def test_ayni_is_emri_iki_kez_eklenemez(uyg):
+    pencere, db, mesajlar = uyg
+    musteri = db.musteri_ekle("Ayşe Yılmaz", "", "")
+    db.cihaz_ekle(musteri, "Laptop", "Lenovo", "T14", "")
+    pencere.modul_ac("İş Emirleri")
+    ie = pencere.sayfalar["İş Emirleri"]
+    for _ in range(2):
+        doldur(ie, cihaz_id=secenekler(ie, "cihaz_id")[0], durum="Bekliyor",
+               aciklama=" Açılmıyor ", iscilik_ucreti="200")
+        ie.ekle()
+    assert len(db.is_emri_listele()) == 1
+    assert mesajlar[-1][0] == "uyari" and "zaten var" in mesajlar[-1][2]
+
+
+def test_teslim_edilmis_is_emrinin_aynisi_tekrar_acilabilir(uyg):
+    pencere, db, _ = uyg
+    musteri = db.musteri_ekle("Ayşe Yılmaz", "", "")
+    cihaz = db.cihaz_ekle(musteri, "Laptop", "Lenovo", "T14", "")
+    db.is_emri_ekle(cihaz, "Açılmıyor", "Teslim edildi", 100)
+    pencere.servisler.is_emri.ekle(cihaz_id=cihaz, aciklama="Açılmıyor",
+                                   durum="Bekliyor", iscilik_ucreti=100)
+    assert len(db.is_emri_listele()) == 2
+
+
+def test_toplam_maliyet_iscilik_ve_parcalar(uyg):
+    pencere, db, _ = uyg
+    musteri = db.musteri_ekle("Ayşe Yılmaz", "", "")
+    cihaz = db.cihaz_ekle(musteri, "Laptop", "Lenovo", "T14", "")
+    is_emri = db.is_emri_ekle(cihaz, "x", "Bekliyor", 150)
+    ram = db.parca_ekle("RAM", 450.5, 10)
+    ssd = db.parca_ekle("SSD", 600, 10)
+    servis = pencere.servisler.is_emri
+    assert servis.toplam_maliyet(is_emri) == 150
+    servis.parca_ekle(is_emri, ram, 2)
+    servis.parca_ekle(is_emri, ssd, 1)
+    assert servis.toplam_maliyet(is_emri) == 150 + 2 * 450.5 + 600
+
+
+def test_giris_kutularinda_karakter_limiti_var(uyg):
+    pencere, _, _ = uyg
+    musteri = pencere.sayfalar["Müşteriler"]
+    assert musteri.araclar["telefon"].maxLength() == 18
+    assert musteri.araclar["eposta"].maxLength() == 100
+    assert musteri.araclar["ad_soyad"].maxLength() == 60
+    musteri.form_yaz("eposta", "a" * 150)
+    assert len(musteri.form_oku("eposta")) == 100
+    assert musteri.araclar["telefon"].validator().validate("0555 abc", 0)[0]         != musteri.araclar["telefon"].validator().validate("0555 111", 0)[0]
+    assert pencere.sayfalar["Parça Stoğu"].araclar["stok"].maxLength() == 9
+    assert pencere.sayfalar["Cihazlar"].araclar["marka"].maxLength() == 100

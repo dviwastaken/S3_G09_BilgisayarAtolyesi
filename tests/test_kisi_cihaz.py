@@ -194,3 +194,13 @@ def test_cihaz_servisi_gecersiz_girdi(servisler, musteri_id):
 def test_cihaz_servisi_olmayan_musteri_veritabani_reddeder(servisler):
     with pytest.raises(sqlite3.IntegrityError):
         servisler.cihaz.ekle(musteri_id=999, tur="Laptop", marka="", model="", seri_no="")
+
+
+def test_kisi_uzunluk_sinirlari():
+    with pytest.raises(DogrulamaHatasi):
+        Musteri("A" * 61)
+    with pytest.raises(DogrulamaHatasi):
+        Musteri("A", eposta="a" * 95 + "@x.com")
+    with pytest.raises(DogrulamaHatasi):
+        Musteri("A", telefon="1" * 19)
+    assert Musteri("A" * 60).ad_soyad == "A" * 60

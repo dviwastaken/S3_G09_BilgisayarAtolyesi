@@ -1,4 +1,6 @@
 from cihaz import cihaz_olustur
+from hatalar import DogrulamaHatasi
+from is_emri import IsEmri
 from kisi import Musteri
 
 
@@ -77,7 +79,19 @@ class IsEmriServisi(_Servis):
         return self.db.is_emri_listele()
 
     def ekle(self, **alanlar):
+        self._tekrar_kontrol(alanlar)
         return self.db.is_emri_ekle(**alanlar)
+
+    def _tekrar_kontrol(self, alanlar):
+        # ayni cihaza, ayni aciklamayla, teslim edilmemis bir is emri varsa ikincisini eklemiyoruz
+        yeni_aciklama = (alanlar.get("aciklama") or "").strip().lower()
+        for satir in self.db.is_emri_listele():
+            eski_aciklama = (satir["aciklama"] or "").strip().lower()
+            if (satir["cihaz_id"] == alanlar.get("cihaz_id")
+                    and eski_aciklama == yeni_aciklama
+                    and satir["durum"] != "Teslim edildi"):
+                raise DogrulamaHatasi(
+                    f"Bu cihaz için aynı açıklamayla açık bir iş emri zaten var (#{satir['id']}).")
 
     def guncelle(self, id_, **alanlar):
         self.db.is_emri_guncelle(id_, **alanlar)
@@ -98,7 +112,16 @@ class IsEmriServisi(_Servis):
         self.db.is_emrinden_parca_cikar(is_emri_id, parca_id)
 
     def toplam_maliyet(self, is_emri_id):
-        raise NotImplementedError("Toplam maliyet henüz hesaplanmıyor.")
+        # isci ucreti + (adet x birim fiyat) toplami, hesabi IsEmri sinifi yapiyor
+        satir = self.db.is_emri_getir(is_emri_id)
+        if satir is None:
+            raise DogrulamaHatasi("İş emri bulunamadı.")
+        is_emri = IsEmri(satir["cihaz_id"], satir["aciklama"], satir["durum"],
+                         satir["iscilik_ucreti"])
+        for parca in self.db.is_emri_parcalari(is_emri_id):
+            is_emri.kalem_ekle(parca["parca_id"], parca["adet"],
+                               parca["birim_fiyat"])
+        return is_emri.toplam_maliyet()
 
     def durum_ilerlet(self, is_emri_id):
         raise NotImplementedError("Durum ilerletme henüz hazır değil.")
