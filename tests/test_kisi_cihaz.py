@@ -212,7 +212,7 @@ def test_ayni_telefon_iki_musteriye_verilemez(servisler):
     s = servisler.musteri
     s.ekle(ad_soyad="Ali", telefon="0555 111 22 33", eposta="")
     with pytest.raises(DogrulamaHatasi):
-        s.ekle(ad_soyad="Veli", telefon="5551112233", eposta="")  # basindaki 0 yok, yine ayni numara
+        s.ekle(ad_soyad="Veli", telefon="5551112233", eposta="")  # basinda 0 yok ama ayni numara
     assert len(s.listele()) == 1
 
 

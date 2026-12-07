@@ -66,22 +66,28 @@ KALEMLER = [
 
 
 def doldur(servisler):
-    musteri_idleri = [
-        servisler.musteri.ekle(ad_soyad=ad, telefon=tel, eposta=eposta)
-        for ad, tel, eposta in MUSTERILER]
+    musteri_idleri = []
+    for ad, telefon, eposta in MUSTERILER:
+        id_ = servisler.musteri.ekle(ad_soyad=ad, telefon=telefon, eposta=eposta)
+        musteri_idleri.append(id_)
+
     cihaz_idleri = []
     for m, tur, marka, model, seri in CIHAZLAR:
-        cihaz_idleri.append(servisler.cihaz.ekle(
-            musteri_id=musteri_idleri[m], tur=tur, marka=marka,
-            model=model, seri_no=seri))
-    parca_idleri = [
-        servisler.parca.ekle(ad=ad, birim_fiyat=fiyat, stok=stok)
-        for ad, fiyat, stok in PARCALAR]
+        id_ = servisler.cihaz.ekle(musteri_id=musteri_idleri[m], tur=tur,
+                                   marka=marka, model=model, seri_no=seri)
+        cihaz_idleri.append(id_)
+
+    parca_idleri = []
+    for ad, fiyat, stok in PARCALAR:
+        id_ = servisler.parca.ekle(ad=ad, birim_fiyat=fiyat, stok=stok)
+        parca_idleri.append(id_)
+
     is_emri_idleri = []
     for c, aciklama, durum, iscilik in IS_EMIRLERI:
-        is_emri_idleri.append(servisler.is_emri.ekle(
-            cihaz_id=cihaz_idleri[c], aciklama=aciklama, durum=durum,
-            iscilik_ucreti=iscilik))
+        id_ = servisler.is_emri.ekle(cihaz_id=cihaz_idleri[c], aciklama=aciklama,
+                                     durum=durum, iscilik_ucreti=iscilik)
+        is_emri_idleri.append(id_)
+
     for e, p, adet in KALEMLER:
         servisler.is_emri.parca_ekle(is_emri_idleri[e], parca_idleri[p], adet)
 

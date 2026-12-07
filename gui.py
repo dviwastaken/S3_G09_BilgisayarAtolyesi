@@ -169,7 +169,7 @@ def tam_sayi_oku(ham, etiket):
 
 
 def kucuk_harf(metin):
-    # "İş".lower() python'da "i̇ş" (nokta ayri) cikiyordu, o yuzden elle ceviriyoruz
+    # python "İş".lower() deyince i ile noktayi ayri veriyor, o yuzden elle cevirdim
     return metin.replace("İ", "i").replace("I", "ı").lower()
 
 
@@ -256,7 +256,7 @@ def dugme(metin, komut, tur=None):
 
 
 class Acilir(QComboBox):
-    # QComboBox'in oku Fusion'da stylesheet ile bozuk cikiyordu, o yuzden oku kendimiz ciziyoruz
+    # normal QComboBox'un oku stylesheet ile bozuk gorunuyordu, oku kendim ciziyorum
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setView(QListView())  # stylesheet'in item ayarlari bu sekilde calisiyor
@@ -299,11 +299,9 @@ class PencereDugmesi(QPushButton):
 
     def paintEvent(self, olay):
         super().paintEvent(olay)
+        renk = self.palette().color(self.foregroundRole())
         if self.tur == "kapat" and self.underMouse():
-            renk = self.palette().color(self.foregroundRole())
-            renk.setRgb(255, 255, 255)
-        else:
-            renk = self.palette().color(self.foregroundRole())
+            renk = QColor("white")  # kirmizi zemin uzerinde beyaz olsun
         cizer = QPainter(self)
         cizer.setRenderHint(QPainter.Antialiasing)
         cizer.setPen(QPen(renk, 1.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
@@ -428,7 +426,7 @@ class CrudSekmesi(QWidget):
         self.araclar = {}
         self.secenek_haritasi = {}
         self.secili_id = None
-        self.yeni_kayda_git = None  # Uygulama dolduruyor: modul adi verince o sekmeye gecer
+        self.yeni_kayda_git = None  # Uygulama sinifi dolduruyor
         yerlesim = QHBoxLayout(self)
         yerlesim.setContentsMargins(0, 0, 0, 0)
         yerlesim.setSpacing(0)
@@ -949,7 +947,8 @@ class Uygulama(QMainWindow):
         self._stil_uygula()
         self.modul_ac(self.aktif)
         # kenardan boyutlandirma icin fare hareketini her yerden yakalamak gerekiyor
-        for parca in [self, *self.findChildren(QWidget)]:
+        self.setMouseTracking(True)
+        for parca in self.findChildren(QWidget):
             parca.setMouseTracking(True)
         QApplication.instance().installEventFilter(self)
 
