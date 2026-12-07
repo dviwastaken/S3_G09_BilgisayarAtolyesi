@@ -35,7 +35,9 @@ def doldur(sayfa, **alanlar):
 
 def secenekler(sayfa, anahtar):
     kutu = sayfa.araclar[anahtar]
-    return [kutu.itemText(i) for i in range(kutu.count())]
+    # sondaki "+ Yeni ekle" gercek bir secenek degil, onu saymiyoruz
+    return [kutu.itemText(i) for i in range(kutu.count())
+            if kutu.itemText(i) != gui.YENI_EKLE]
 
 
 def musteri_ekle(uyg, ad):
@@ -154,3 +156,49 @@ def test_koyu_mod_degisir_ve_kaydedilir(uyg):
     pencere.koyu_kutusu.setChecked(False)
     assert not pencere.koyu and not gui.ayar_oku()
     assert gui.palet(False)["metin"] in QApplication.instance().styleSheet()
+
+
+def test_yeni_ekle_secenegi_en_sonda_ve_ilgili_sekmeye_gider(uyg):
+    pencere, db, _ = uyg
+    pencere.modul_ac("Cihazlar")
+    cihaz = pencere.sayfalar["Cihazlar"]
+    kutu = cihaz.araclar["musteri_id"]
+    # liste bos olsa bile secenek orada
+    assert kutu.count() == 1 and kutu.itemText(0) == gui.YENI_EKLE
+    kutu.activated.emit(0)
+    assert pencere.aktif == "Müşteriler"
+    assert kutu.currentIndex() == -1
+
+
+def test_is_emri_cihaz_ve_parca_kutusunda_yeni_ekle_var(uyg):
+    pencere, db, _ = uyg
+    pencere.modul_ac("İş Emirleri")
+    ie = pencere.sayfalar["İş Emirleri"]
+    cihaz_kutusu = ie.araclar["cihaz_id"]
+    assert cihaz_kutusu.itemText(cihaz_kutusu.count() - 1) == gui.YENI_EKLE
+    cihaz_kutusu.activated.emit(cihaz_kutusu.count() - 1)
+    assert pencere.aktif == "Cihazlar"
+    pencere.modul_ac("İş Emirleri")
+    parca_kutusu = ie.parca_kutu
+    assert parca_kutusu.itemText(parca_kutusu.count() - 1) == gui.YENI_EKLE
+    parca_kutusu.activated.emit(parca_kutusu.count() - 1)
+    assert pencere.aktif == "Parça Stoğu"
+
+
+def test_yeni_ekle_secenegi_kayit_olarak_kaydedilmez(uyg):
+    pencere, db, mesajlar = uyg
+    musteri_ekle(uyg, "Ali Veli")
+    pencere.modul_ac("Cihazlar")
+    cihaz = pencere.sayfalar["Cihazlar"]
+    doldur(cihaz, musteri_id=gui.YENI_EKLE, tur="Laptop", marka="x",
+           model="y", seri_no="")
+    cihaz.ekle()
+    assert mesajlar[-1][0] == "uyari" and "Müşteri" in mesajlar[-1][2]
+    assert db.cihaz_listele() == []
+
+
+def test_baslik_turkce_kucuk_harf(uyg):
+    pencere, _, _ = uyg
+    pencere.modul_ac("İş Emirleri")
+    assert pencere.sayfalar["İş Emirleri"].baslik_etiketi.text() == "Yeni iş emri"
+    assert gui.kucuk_harf("İŞ EMRİ I") == "iş emri ı"

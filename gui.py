@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import (
-    QCursor, QFont, QGuiApplication, QKeySequence, QPainter, QPen, QShortcut)
+    QColor, QCursor, QFont, QGuiApplication, QKeySequence, QPainter, QPen, QShortcut)
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QGridLayout,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
@@ -16,6 +16,7 @@ from veritabani import DURUMLAR, CIHAZ_TURLERI
 
 AYAR_DOSYASI = Path(__file__).with_name("ayarlar.json")
 DUSUK_STOK = 3
+YENI_EKLE = "+ Yeni ekle"  # açılır menülerin en sonundaki özel seçenek
 
 _ARAMA_TABLOSU = str.maketrans({
     "İ": "i", "I": "i", "ı": "i", "Ş": "s", "ş": "s", "Ğ": "g", "ğ": "g",
@@ -160,6 +161,11 @@ def tam_sayi_oku(ham, etiket):
         raise FormHatasi(f"“{etiket}” için geçerli bir tam sayı girin.") from None
 
 
+def kucuk_harf(metin):
+    # "İş".lower() python'da "i̇ş" (nokta ayri) cikiyordu, o yuzden elle ceviriyoruz
+    return metin.replace("İ", "i").replace("I", "ı").lower()
+
+
 def katla(metin):
     return goster(metin).translate(_ARAMA_TABLOSU).lower()
 
@@ -261,6 +267,16 @@ class Acilir(QComboBox):
         y = self.height() / 2
         cizer.drawPolyline([QPointF(x - 4, y - 2), QPointF(x, y + 2),
                             QPointF(x + 4, y - 2)])
+
+
+def yeni_ekle_ogesi_koy(kutu, renk):
+    # listenin en sonuna yesil, kalin "+ Yeni ekle" satirini koyar
+    kutu.addItem(YENI_EKLE)
+    sira = kutu.count() - 1
+    yazi = QFont(kutu.font())
+    yazi.setBold(True)
+    kutu.setItemData(sira, QColor(renk), Qt.ForegroundRole)
+    kutu.setItemData(sira, yazi, Qt.FontRole)
 
 
 class PencereDugmesi(QPushButton):
@@ -405,6 +421,7 @@ class CrudSekmesi(QWidget):
         self.araclar = {}
         self.secenek_haritasi = {}
         self.secili_id = None
+        self.yeni_kayda_git = None  # Uygulama dolduruyor: modul adi verince o sekmeye gecer
         yerlesim = QHBoxLayout(self)
         yerlesim.setContentsMargins(0, 0, 0, 0)
         yerlesim.setSpacing(0)
@@ -466,6 +483,9 @@ class CrudSekmesi(QWidget):
             if a["tur"] in ("secim", "id_secim"):
                 w = Acilir()
                 w.setCurrentIndex(-1)
+                if a.get("yeni"):
+                    w.activated.connect(
+                        lambda i, w=w, modul=a["yeni"]: self._yeni_secildi(w, i, modul))
             else:
                 w = QLineEdit()
             w.setObjectName("alan")
@@ -491,6 +511,17 @@ class CrudSekmesi(QWidget):
     def _arac_cubugu_ek(self, yerlesim):
         pass
 
+    def _yeni_secildi(self, kutu, indeks, modul):
+        # "+ Yeni ekle" secilince kutuyu bosaltip ilgili sekmeye geciyoruz
+        if kutu.itemText(indeks) != YENI_EKLE:
+            return
+        kutu.setCurrentIndex(-1)
+        if self.yeni_kayda_git:
+            self.yeni_kayda_git(modul)
+
+    def ilk_alana_odaklan(self):
+        self.araclar[self.alanlar[0]["anahtar"]].setFocus()
+
     def _ek_panel_kur(self):
         self.detay_yerlesim.addStretch(1)
 
@@ -510,7 +541,7 @@ class CrudSekmesi(QWidget):
         p = self.palet_al()
         satir = self.satirlar.get(str(self.secili_id))
         if satir is None:
-            self.baslik_etiketi.setText(f"Yeni {self.ad.lower()}")
+            self.baslik_etiketi.setText(f"Yeni {kucuk_harf(self.ad)}")
             self.alt_etiketi.setText("Bilgileri girip Ekle'ye basın.")
             self.rozet.setText("")
         else:
@@ -538,7 +569,9 @@ class CrudSekmesi(QWidget):
             w.blockSignals(True)
             w.clear()
             w.addItems(secenekler)
-            w.setCurrentIndex(w.findText(onceki) if onceki else -1)
+            if a.get("yeni"):
+                yeni_ekle_ogesi_koy(w, self.palet_al()["vurgu_yazi"])
+            w.setCurrentIndex(w.findText(onceki) if onceki and onceki != YENI_EKLE else -1)
             w.blockSignals(False)
         self.tum_satirlar = list(self.servis.listele())
         self._listeyi_doldur()
@@ -627,7 +660,7 @@ class CrudSekmesi(QWidget):
         if self.secili_id is None:
             bilgi("Bilgi", "Önce listeden bir kayıt seçin.")
             return
-        if not onay("Onay", f"Seçili {self.ad.lower()} kaydı silinsin mi?"):
+        if not onay("Onay", f"Seçili {kucuk_harf(self.ad)} kaydı silinsin mi?"):
             return
         if guvenli(lambda: self.servis.sil(self.secili_id),
                    self.durum_yaz, f"{self.ad} silindi."):
@@ -690,6 +723,8 @@ class IsEmriSekmesi(CrudSekmesi):
         self.parca_kutu = Acilir()
         self.parca_kutu.setObjectName("kutu")
         self.parca_kutu.setMinimumWidth(260)
+        self.parca_kutu.activated.connect(
+            lambda i: self._yeni_secildi(self.parca_kutu, i, "Parça Stoğu"))
         self.adet_girisi = QLineEdit("1")
         self.adet_girisi.setObjectName("kutu")
         self.adet_girisi.setFixedWidth(60)
@@ -728,8 +763,9 @@ class IsEmriSekmesi(CrudSekmesi):
         onceki = self.parca_kutu.currentText()
         self.parca_kutu.clear()
         self.parca_kutu.addItems(list(self.parca_haritasi))
+        yeni_ekle_ogesi_koy(self.parca_kutu, self.palet_al()["vurgu_yazi"])
         self.parca_kutu.setCurrentIndex(
-            self.parca_kutu.findText(onceki) if onceki else -1)
+            self.parca_kutu.findText(onceki) if onceki and onceki != YENI_EKLE else -1)
 
     def _kalemleri_listele(self):
         onceki = self.kalem_secili()
@@ -892,6 +928,7 @@ class Uygulama(QMainWindow):
         self.sayfalar = {}
         for ad, yap in zip(self.MODULLER, yapicilar):
             sayfa = yap()
+            sayfa.yeni_kayda_git = self.yeni_kayda_git
             self.yigin.addWidget(sayfa)
             self.sayfalar[ad] = sayfa
         QShortcut(QKeySequence("F5"), self, activated=self._yenile)
@@ -1027,6 +1064,13 @@ class Uygulama(QMainWindow):
     def _yeni(self):
         self.aktif_sayfa().temizle()
 
+    def yeni_kayda_git(self, modul):
+        # "+ Yeni ekle" secilince bos formla o sekmeyi aciyoruz
+        self.modul_ac(modul)
+        sayfa = self.sayfalar[modul]
+        sayfa.temizle()
+        sayfa.ilk_alana_odaklan()
+
     def _yenile(self):
         self.aktif_sayfa().yenile()
         self.durum_yaz("Liste yenilendi.")
@@ -1052,7 +1096,7 @@ class Uygulama(QMainWindow):
             CrudSekmesi, ad="Cihaz", servis=self.servisler.cihaz,
             alanlar=[
                 {"anahtar": "musteri_id", "etiket": "Müşteri",
-                 "tur": "id_secim",
+                 "tur": "id_secim", "yeni": "Müşteriler",
                  "secenekler": lambda: [
                      (m["id"], f"#{m['id']} {m['ad_soyad']}")
                      for m in musteriler.listele()]},
@@ -1070,6 +1114,7 @@ class Uygulama(QMainWindow):
             ad="İş emri", servis=self.servisler.is_emri,
             alanlar=[
                 {"anahtar": "cihaz_id", "etiket": "Cihaz", "tur": "id_secim",
+                 "yeni": "Cihazlar",
                  "secenekler": lambda: [
                      (c["id"], f"#{c['id']} {c['musteri']} - "
                                f"{goster(c['marka'])} {goster(c['model'])}"
