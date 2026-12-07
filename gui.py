@@ -3,12 +3,13 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont, QKeySequence, QShortcut
+from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtGui import (
+    QCursor, QFont, QGuiApplication, QKeySequence, QPainter, QPen, QShortcut)
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QGridLayout,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMainWindow, QMessageBox, QPushButton, QStackedWidget, QTableWidget,
+    QListView, QMainWindow, QMessageBox, QPushButton, QStackedWidget, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget)
 
 from veritabani import DURUMLAR, CIHAZ_TURLERI
@@ -59,9 +60,26 @@ QLineEdit#kutu, QComboBox#kutu {{ border: 1px solid {p['giris']};
     border-radius: 4px; padding: 4px 8px; background: {p['panel']}; }}
 QLineEdit#alan, QComboBox#alan {{ border: 0; border-bottom: 1px solid {p['giris']};
     padding: 5px 2px; background: transparent; }}
+QComboBox::drop-down {{ border: 0; width: 28px; background: transparent; }}
+QComboBox::down-arrow {{ image: none; width: 0; height: 0; }}
+QComboBox#kutu:focus, QComboBox#kutu:on {{ border-color: {p['vurgu']}; }}
+QComboBox#alan:focus, QComboBox#alan:on {{ border-bottom: 1px solid {p['vurgu']}; }}
+QComboBoxPrivateContainer {{ background: {p['panel']}; border: 1px solid {p['giris']}; }}
 QComboBox QAbstractItemView {{ background: {p['panel']}; color: {p['metin']};
-    border: 1px solid {p['cizgi']}; outline: 0;
+    border: 0; outline: 0; padding: 4px;
     selection-background-color: {p['secili']}; selection-color: {p['metin']}; }}
+QComboBox QAbstractItemView::item {{ min-height: 28px; padding: 0 8px;
+    border-radius: 4px; }}
+QComboBox QAbstractItemView::item:hover {{ background: {p['hover']}; }}
+QComboBox QAbstractItemView::item:selected {{ background: {p['secili']};
+    color: {p['vurgu_yazi']}; }}
+QWidget#kabuk {{ background: {p['zemin']}; border: 1px solid {p['giris']}; }}
+QPushButton#pencere {{ border: 0; border-radius: 6px; padding: 0; min-height: 0;
+    background: transparent; }}
+QPushButton#pencere:hover {{ background: {p['hover']}; }}
+QPushButton#pencere_kapat {{ border: 0; border-radius: 6px; padding: 0;
+    min-height: 0; background: transparent; }}
+QPushButton#pencere_kapat:hover {{ background: #E5484D; }}
 QPushButton {{ background: transparent; border: 1px solid {p['giris']};
     border-radius: 5px; padding: 0 14px; min-height: 30px; }}
 QPushButton:hover {{ background: {p['hover']}; }}
@@ -224,6 +242,79 @@ def dugme(metin, komut, tur=None):
     return d
 
 
+class Acilir(QComboBox):
+    # QComboBox'in oku Fusion'da stylesheet ile bozuk cikiyordu, o yuzden oku kendimiz ciziyoruz
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setView(QListView())  # stylesheet'in item ayarlari bu sekilde calisiyor
+        self.setCursor(Qt.PointingHandCursor)
+
+    def paintEvent(self, olay):
+        super().paintEvent(olay)
+        renk = self.palette().color(self.foregroundRole())
+        if not self.isEnabled():
+            renk.setAlpha(100)
+        cizer = QPainter(self)
+        cizer.setRenderHint(QPainter.Antialiasing)
+        cizer.setPen(QPen(renk, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        x = self.width() - 16
+        y = self.height() / 2
+        cizer.drawPolyline([QPointF(x - 4, y - 2), QPointF(x, y + 2),
+                            QPointF(x + 4, y - 2)])
+
+
+class PencereDugmesi(QPushButton):
+    # sag ustteki kucult / buyut / kapat dugmeleri, ikonlari elle ciziliyor
+    def __init__(self, tur, komut):
+        super().__init__()
+        self.tur = tur  # "kucult", "buyut", "kapat"
+        self.buyuk = False
+        self.setObjectName("pencere_kapat" if tur == "kapat" else "pencere")
+        self.setFixedSize(40, 30)
+        self.setCursor(Qt.PointingHandCursor)
+        self.clicked.connect(lambda _=False: komut())
+
+    def paintEvent(self, olay):
+        super().paintEvent(olay)
+        if self.tur == "kapat" and self.underMouse():
+            renk = self.palette().color(self.foregroundRole())
+            renk.setRgb(255, 255, 255)
+        else:
+            renk = self.palette().color(self.foregroundRole())
+        cizer = QPainter(self)
+        cizer.setRenderHint(QPainter.Antialiasing)
+        cizer.setPen(QPen(renk, 1.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        x = self.width() / 2
+        y = self.height() / 2
+        if self.tur == "kucult":
+            cizer.drawLine(QPointF(x - 5, y), QPointF(x + 5, y))
+        elif self.tur == "buyut":
+            if self.buyuk:
+                # kucultme ikonu: iki ic ice kare
+                cizer.drawRect(x - 5, y - 2, 7, 7)
+                cizer.drawPolyline([QPointF(x - 2, y - 2), QPointF(x - 2, y - 5),
+                                    QPointF(x + 5, y - 5), QPointF(x + 5, y + 2),
+                                    QPointF(x + 2, y + 2)])
+            else:
+                cizer.drawRect(x - 5, y - 5, 10, 10)
+        else:
+            cizer.drawLine(QPointF(x - 5, y - 5), QPointF(x + 5, y + 5))
+            cizer.drawLine(QPointF(x - 5, y + 5), QPointF(x + 5, y - 5))
+
+
+class BaslikCubugu(QWidget):
+    # ust cubuk: bos yerinden tutup surukleyince pencere tasiniyor, cift tiklayinca buyuyor
+    def mousePressEvent(self, olay):
+        if olay.button() == Qt.LeftButton and not self.window().isMaximized():
+            self.window().windowHandle().startSystemMove()
+        super().mousePressEvent(olay)
+
+    def mouseDoubleClickEvent(self, olay):
+        if olay.button() == Qt.LeftButton:
+            self.window().buyut_kucult()
+        super().mouseDoubleClickEvent(olay)
+
+
 def kalin(metin, boyut=None):
     e = QLabel(metin)
     e.setStyleSheet(f"font-weight: 700;{f'font-size: {boyut}px;' if boyut else ''}")
@@ -373,7 +464,7 @@ class CrudSekmesi(QWidget):
             etiket = QLabel(a["etiket"])
             etiket.setObjectName("soluk")
             if a["tur"] in ("secim", "id_secim"):
-                w = QComboBox()
+                w = Acilir()
                 w.setCurrentIndex(-1)
             else:
                 w = QLineEdit()
@@ -552,7 +643,7 @@ class IsEmriSekmesi(CrudSekmesi):
 
     def _arac_cubugu_ek(self, yerlesim):
         yerlesim.addWidget(QLabel("Durum"))
-        self.durum_filtre = QComboBox()
+        self.durum_filtre = Acilir()
         self.durum_filtre.setObjectName("kutu")
         self.durum_filtre.addItems(["Tümü", *DURUMLAR])
         self.durum_filtre.currentIndexChanged.connect(
@@ -596,7 +687,7 @@ class IsEmriSekmesi(CrudSekmesi):
 
         satir = QHBoxLayout()
         satir.setSpacing(8)
-        self.parca_kutu = QComboBox()
+        self.parca_kutu = Acilir()
         self.parca_kutu.setObjectName("kutu")
         self.parca_kutu.setMinimumWidth(260)
         self.adet_girisi = QLineEdit("1")
@@ -774,13 +865,18 @@ class Uygulama(QMainWindow):
         self.koyu = ayar_oku()
         self.aktif = self.MODULLER[0]
         self.setWindowTitle("ServisTakip - Bilgisayar Servisi Yönetim Sistemi")
+        # windows'un kendi baslik cubugunu kapatiyoruz, yerine kendimiz yaptik
+        self.setWindowFlag(Qt.FramelessWindowHint)
         self.resize(1200, 780)
         self.setMinimumSize(1040, 700)
+        self._kenar_imleci = False
 
         merkez = QWidget()
+        merkez.setObjectName("kabuk")
+        merkez.setAttribute(Qt.WA_StyledBackground, True)
         self.setCentralWidget(merkez)
         ana = QVBoxLayout(merkez)
-        ana.setContentsMargins(0, 0, 0, 0)
+        ana.setContentsMargins(1, 1, 1, 1)
         ana.setSpacing(0)
         ana.addWidget(self._ust_cubuk_kur())
         ana.addWidget(cizgi())
@@ -801,15 +897,89 @@ class Uygulama(QMainWindow):
         QShortcut(QKeySequence("F5"), self, activated=self._yenile)
         self._stil_uygula()
         self.modul_ac(self.aktif)
+        # kenardan boyutlandirma icin fare hareketini her yerden yakalamak gerekiyor
+        for parca in [self, *self.findChildren(QWidget)]:
+            parca.setMouseTracking(True)
+        QApplication.instance().installEventFilter(self)
+
+    KENAR = 6
+
+    def _kenar_bul(self, yer):
+        kenarlar = Qt.Edges()
+        if yer.x() <= self.KENAR:
+            kenarlar |= Qt.LeftEdge
+        if yer.x() >= self.width() - self.KENAR:
+            kenarlar |= Qt.RightEdge
+        if yer.y() <= self.KENAR:
+            kenarlar |= Qt.TopEdge
+        if yer.y() >= self.height() - self.KENAR:
+            kenarlar |= Qt.BottomEdge
+        return kenarlar
+
+    def _imlec_ayarla(self, kenarlar):
+        sol_sag = bool(kenarlar & (Qt.LeftEdge | Qt.RightEdge))
+        ust_alt = bool(kenarlar & (Qt.TopEdge | Qt.BottomEdge))
+        if sol_sag and ust_alt:
+            ayni = bool(kenarlar & Qt.LeftEdge) == bool(kenarlar & Qt.TopEdge)
+            sekil = Qt.SizeFDiagCursor if ayni else Qt.SizeBDiagCursor
+        elif sol_sag:
+            sekil = Qt.SizeHorCursor
+        elif ust_alt:
+            sekil = Qt.SizeVerCursor
+        else:
+            sekil = None
+        if sekil is None:
+            if self._kenar_imleci:
+                QGuiApplication.restoreOverrideCursor()
+                self._kenar_imleci = False
+            return
+        if self._kenar_imleci:
+            QGuiApplication.changeOverrideCursor(QCursor(sekil))
+        else:
+            QGuiApplication.setOverrideCursor(QCursor(sekil))
+            self._kenar_imleci = True
+
+    def eventFilter(self, nesne, olay):
+        tur = olay.type()
+        if (tur in (QEvent.MouseMove, QEvent.MouseButtonPress)
+                and isinstance(nesne, QWidget) and nesne.window() is self):
+            if self.isMaximized() or self.isFullScreen():
+                self._imlec_ayarla(Qt.Edges())
+                return False
+            kenarlar = self._kenar_bul(self.mapFromGlobal(olay.globalPosition().toPoint()))
+            if tur == QEvent.MouseMove and not olay.buttons():
+                self._imlec_ayarla(kenarlar)
+            elif (tur == QEvent.MouseButtonPress and olay.button() == Qt.LeftButton
+                    and kenarlar):
+                self.windowHandle().startSystemResize(kenarlar)
+                return True
+        return False
+
+    def closeEvent(self, olay):
+        self._imlec_ayarla(Qt.Edges())
+        QApplication.instance().removeEventFilter(self)
+        super().closeEvent(olay)
+
+    def buyut_kucult(self):
+        if self.isMaximized():
+            self.showNormal()
+        else:
+            self.showMaximized()
+
+    def changeEvent(self, olay):
+        if olay.type() == QEvent.WindowStateChange and hasattr(self, "buyut_dugmesi"):
+            self.buyut_dugmesi.buyuk = self.isMaximized()
+            self.buyut_dugmesi.update()
+        super().changeEvent(olay)
 
     def palet(self):
         return palet(self.koyu)
 
     def _ust_cubuk_kur(self):
-        cubuk = QWidget()
+        cubuk = BaslikCubugu()
         cubuk.setObjectName("ust")
         yerlesim = QHBoxLayout(cubuk)
-        yerlesim.setContentsMargins(20, 10, 20, 10)
+        yerlesim.setContentsMargins(20, 8, 10, 8)
         yerlesim.addWidget(kalin("ServisTakip", 15))
         yerlesim.addSpacing(20)
         self.gezinti = {}
@@ -824,6 +994,11 @@ class Uygulama(QMainWindow):
         yerlesim.addWidget(self.koyu_kutusu)
         yerlesim.addSpacing(12)
         yerlesim.addWidget(dugme("Yeni kayıt", self._yeni, "birincil"))
+        yerlesim.addSpacing(14)
+        yerlesim.addWidget(PencereDugmesi("kucult", self.showMinimized))
+        self.buyut_dugmesi = PencereDugmesi("buyut", self.buyut_kucult)
+        yerlesim.addWidget(self.buyut_dugmesi)
+        yerlesim.addWidget(PencereDugmesi("kapat", self.close))
         return cubuk
 
     def _stil_uygula(self):
