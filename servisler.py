@@ -4,9 +4,27 @@ from is_emri import IsEmri
 from kisi import Musteri
 
 
+def sadece_rakam(metin):
+    return "".join(k for k in (metin or "") if k.isdigit())
+
+
+def kucuk(metin):
+    return (metin or "").strip().lower()
+
+
 class _Servis:
     def __init__(self, db):
         self.db = db
+
+    def _cakisma_var_mi(self, satirlar, kendi_id, alan, deger, mesaj, karsilastir=kucuk):
+        # ayni degere sahip baska bir kayit varsa hata firlatir (kendi kaydi sayilmaz)
+        if karsilastir(deger) == "":
+            return  # bos alanlar cakisma sayilmiyor
+        for satir in satirlar:
+            if satir["id"] == kendi_id:
+                continue
+            if karsilastir(satir[alan]) == karsilastir(deger):
+                raise DogrulamaHatasi(f"{mesaj} (#{satir['id']}).")
 
 
 class MusteriServisi(_Servis):
@@ -23,11 +41,22 @@ class MusteriServisi(_Servis):
     def ekle(self, **alanlar):
         # once Musteri nesnesi olusturuyoruz, gecersizse burada hata firlatiyor
         musteri = Musteri(**alanlar)
+        self._musteri_cakisma_kontrol(None, musteri)
         return self.db.musteri_ekle(**musteri.alanlar())
 
     def guncelle(self, id_, **alanlar):
         musteri = Musteri(**alanlar)
+        self._musteri_cakisma_kontrol(id_, musteri)
         self.db.musteri_guncelle(id_, **musteri.alanlar())
+
+    def _musteri_cakisma_kontrol(self, kendi_id, musteri):
+        satirlar = self.db.musteri_listele()
+        # telefonda 0555... ve 555... ayni numara sayilsin diye son 10 haneye bakiyoruz
+        self._cakisma_var_mi(satirlar, kendi_id, "telefon", musteri.telefon,
+                             "Bu telefon numarası başka bir müşteride kayıtlı",
+                             lambda t: sadece_rakam(t)[-10:])
+        self._cakisma_var_mi(satirlar, kendi_id, "eposta", musteri.eposta,
+                             "Bu e-posta başka bir müşteride kayıtlı")
 
     def sil(self, id_):
         self.db.musteri_sil(id_)
@@ -50,11 +79,18 @@ class CihazServisi(_Servis):
     def ekle(self, tur, **alanlar):
         # burada da ayni sekilde once nesne olusturup dogruluyoruz
         cihaz = cihaz_olustur(tur, **alanlar)
+        self._seri_no_kontrol(None, cihaz)
         return self.db.cihaz_ekle(**cihaz.alanlar())
 
     def guncelle(self, id_, tur, **alanlar):
         cihaz = cihaz_olustur(tur, **alanlar)
+        self._seri_no_kontrol(id_, cihaz)
         self.db.cihaz_guncelle(id_, **cihaz.alanlar())
+
+    def _seri_no_kontrol(self, kendi_id, cihaz):
+        self._cakisma_var_mi(self.db.cihaz_listele(), kendi_id, "seri_no",
+                             cihaz.seri_no,
+                             "Bu seri numarası başka bir cihazda kayıtlı")
 
     def sil(self, id_):
         self.db.cihaz_sil(id_)
@@ -65,10 +101,17 @@ class ParcaServisi(_Servis):
         return self.db.parca_listele()
 
     def ekle(self, **alanlar):
+        self._ad_kontrol(None, alanlar)
         return self.db.parca_ekle(**alanlar)
 
     def guncelle(self, id_, **alanlar):
+        self._ad_kontrol(id_, alanlar)
         self.db.parca_guncelle(id_, **alanlar)
+
+    def _ad_kontrol(self, kendi_id, alanlar):
+        self._cakisma_var_mi(self.db.parca_listele(), kendi_id, "ad",
+                             alanlar.get("ad"),
+                             "Bu isimde bir parça zaten var")
 
     def sil(self, id_):
         self.db.parca_sil(id_)
@@ -79,13 +122,15 @@ class IsEmriServisi(_Servis):
         return self.db.is_emri_listele()
 
     def ekle(self, **alanlar):
-        self._tekrar_kontrol(alanlar)
+        self._tekrar_kontrol(None, alanlar)
         return self.db.is_emri_ekle(**alanlar)
 
-    def _tekrar_kontrol(self, alanlar):
+    def _tekrar_kontrol(self, kendi_id, alanlar):
         # ayni cihaza, ayni aciklamayla, teslim edilmemis bir is emri varsa ikincisini eklemiyoruz
         yeni_aciklama = (alanlar.get("aciklama") or "").strip().lower()
         for satir in self.db.is_emri_listele():
+            if satir["id"] == kendi_id:
+                continue
             eski_aciklama = (satir["aciklama"] or "").strip().lower()
             if (satir["cihaz_id"] == alanlar.get("cihaz_id")
                     and eski_aciklama == yeni_aciklama
@@ -94,6 +139,7 @@ class IsEmriServisi(_Servis):
                     f"Bu cihaz için aynı açıklamayla açık bir iş emri zaten var (#{satir['id']}).")
 
     def guncelle(self, id_, **alanlar):
+        self._tekrar_kontrol(id_, alanlar)
         self.db.is_emri_guncelle(id_, **alanlar)
 
     def sil(self, id_):

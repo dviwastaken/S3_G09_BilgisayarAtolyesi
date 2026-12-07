@@ -204,3 +204,75 @@ def test_kisi_uzunluk_sinirlari():
     with pytest.raises(DogrulamaHatasi):
         Musteri("A", telefon="1" * 19)
     assert Musteri("A" * 60).ad_soyad == "A" * 60
+
+
+# Cakisan (tekrarlanan) veri testleri
+
+def test_ayni_telefon_iki_musteriye_verilemez(servisler):
+    s = servisler.musteri
+    s.ekle(ad_soyad="Ali", telefon="0555 111 22 33", eposta="")
+    with pytest.raises(DogrulamaHatasi):
+        s.ekle(ad_soyad="Veli", telefon="5551112233", eposta="")  # basindaki 0 yok, yine ayni numara
+    assert len(s.listele()) == 1
+
+
+def test_ayni_eposta_buyuk_kucuk_harf_fark_etmez(servisler):
+    s = servisler.musteri
+    s.ekle(ad_soyad="Ali", telefon="", eposta="ali@x.com")
+    with pytest.raises(DogrulamaHatasi):
+        s.ekle(ad_soyad="Veli", telefon="", eposta="ALI@x.com")
+
+
+def test_bos_telefon_ve_eposta_cakisma_sayilmaz(servisler):
+    s = servisler.musteri
+    s.ekle(ad_soyad="Ali", telefon="", eposta="")
+    s.ekle(ad_soyad="Ali", telefon="", eposta="")
+    assert len(s.listele()) == 2
+
+
+def test_musteri_guncellerken_kendi_bilgisiyle_cakismaz(servisler):
+    s = servisler.musteri
+    id_ = s.ekle(ad_soyad="Ali", telefon="5551112233", eposta="a@x.com")
+    s.guncelle(id_, ad_soyad="Ali Veli", telefon="5551112233", eposta="a@x.com")
+    diger = s.ekle(ad_soyad="Veli", telefon="5554445566", eposta="")
+    with pytest.raises(DogrulamaHatasi):
+        s.guncelle(diger, ad_soyad="Veli", telefon="5551112233", eposta="")
+
+
+def test_ayni_seri_no_iki_cihaza_verilemez(servisler, musteri_id):
+    s = servisler.cihaz
+    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="SN1")
+    with pytest.raises(DogrulamaHatasi):
+        s.ekle(musteri_id=musteri_id, tur="Masaüstü", marka="", model="", seri_no="sn1")
+    # seri no bos olan cihazlar birbiriyle cakismaz
+    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="")
+    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="")
+    assert len(s.listele()) == 3
+
+
+def test_cihaz_guncellerken_seri_no_cakismasi(servisler, musteri_id):
+    s = servisler.cihaz
+    a = s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="SN1")
+    b = s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="SN2")
+    s.guncelle(a, musteri_id=musteri_id, tur="Laptop", marka="HP", model="", seri_no="SN1")
+    with pytest.raises(DogrulamaHatasi):
+        s.guncelle(b, musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="SN1")
+
+
+def test_ayni_isimli_parca_iki_kez_eklenemez(servisler):
+    s = servisler.parca
+    id_ = s.ekle(ad="RAM 8GB", birim_fiyat=450, stok=5)
+    with pytest.raises(DogrulamaHatasi):
+        s.ekle(ad=" ram 8gb ", birim_fiyat=400, stok=1)
+    s.guncelle(id_, ad="RAM 8GB", birim_fiyat=500, stok=4)  # kendi adiyla cakismaz
+
+
+def test_is_emri_guncellerken_baska_isle_cakisma(servisler, musteri_id):
+    cihaz = servisler.cihaz.ekle(musteri_id=musteri_id, tur="Laptop", marka="",
+                                 model="", seri_no="")
+    s = servisler.is_emri
+    a = s.ekle(cihaz_id=cihaz, aciklama="Açılmıyor", durum="Bekliyor", iscilik_ucreti=0)
+    b = s.ekle(cihaz_id=cihaz, aciklama="Ekran kırık", durum="Bekliyor", iscilik_ucreti=0)
+    s.guncelle(a, cihaz_id=cihaz, aciklama="Açılmıyor", durum="İşlemde", iscilik_ucreti=50)
+    with pytest.raises(DogrulamaHatasi):
+        s.guncelle(b, cihaz_id=cihaz, aciklama="Açılmıyor", durum="Bekliyor", iscilik_ucreti=0)
