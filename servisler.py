@@ -2,6 +2,7 @@ from cihaz import cihaz_olustur
 from hatalar import DogrulamaHatasi
 from is_emri import IsEmri
 from kisi import Musteri
+from parcalar import ParcaServisi
 
 
 def sadece_rakam(metin):
@@ -94,31 +95,6 @@ class CihazServisi(_Servis):
 
     def sil(self, id_):
         self.db.cihaz_sil(id_)
-
-
-class ParcaServisi(_Servis):
-    def listele(self):
-        return self.db.parca_listele()
-
-    def ekle(self, **alanlar):
-        self._ad_kontrol(None, alanlar)
-        return self.db.parca_ekle(**alanlar)
-
-    def guncelle(self, id_, **alanlar):
-        self._ad_kontrol(id_, alanlar)
-        self.db.parca_guncelle(id_, **alanlar)
-
-    def _ad_kontrol(self, kendi_id, alanlar):
-        yeni_ad = (alanlar.get("ad") or "").strip().lower()
-        for satir in self.db.parca_listele():
-            if satir["id"] == kendi_id:
-                continue
-            if satir["ad"].strip().lower() == yeni_ad:
-                raise DogrulamaHatasi(
-                    f"Bu isimde bir parça zaten var (#{satir['id']}).")
-
-    def sil(self, id_):
-        self.db.parca_sil(id_)
 
 
 class IsEmriServisi(_Servis):

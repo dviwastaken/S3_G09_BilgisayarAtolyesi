@@ -85,7 +85,7 @@ def test_parca_girisleri_ve_stok_vurgusu(uyg):
     assert mesajlar[-1][0] == "uyari" and "Birim fiyat" in mesajlar[-1][2]
     doldur(sayfa, ad="SSD", birim_fiyat="-5", stok="1")
     sayfa.ekle()
-    assert mesajlar[-1][0] == "hata" and "aralığın dışında" in mesajlar[-1][2]
+    assert mesajlar[-1][0] == "uyari" and "negatif" in mesajlar[-1][2]
     doldur(sayfa, ad="Pil", birim_fiyat="1.250,00", stok="2")
     sayfa.ekle()
     assert db.parca_getir(2)["birim_fiyat"] == 1250.0
