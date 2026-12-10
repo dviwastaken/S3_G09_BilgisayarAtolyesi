@@ -16,8 +16,9 @@ class IsEmri:
         self.kalemler = []
 
     def kalem_ekle(self, parca_id, adet, birim_fiyat):
-        if adet <= 0:
-            raise DogrulamaHatasi(f"Adet sıfırdan büyük olmalı: {adet}")
+        # K11: adet 0'dan buyuk tam sayi olmali
+        if type(adet) is not int or adet <= 0:
+            raise DogrulamaHatasi(f"Adet sıfırdan büyük bir tam sayı olmalı: {adet}")
         # ayni parca varsa yeni kalem acmiyoruz, adedini artiriyoruz
         for kalem in self.kalemler:
             if kalem["parca_id"] == parca_id:
