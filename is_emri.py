@@ -46,3 +46,9 @@ class IsEmri:
         if self.durum not in sonraki:
             raise GecersizDurumGecisiHatasi(f"Bu durumdan ileri gidilemez: {self.durum}")
         self.durum = sonraki[self.durum]
+
+    def kilit_kontrol(self):
+        # K14: teslim edilen is emrinde parca degisikligi yapilamaz
+        if self.durum == "Teslim edildi":
+            raise DogrulamaHatasi(f"Teslim edilmiş iş emrinde değişiklik yapılamaz: {self.durum}")
+
