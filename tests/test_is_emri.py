@@ -19,6 +19,7 @@ def test_k12_iscilik_ucreti_negatif():
     with pytest.raises(DogrulamaHatasi):
         IsEmri(1, iscilik_ucreti=-1)
 
+
 def test_k13_durum_sirayla_ilerler():
     is_emri = IsEmri(1)
     is_emri.durum_ilerlet()
@@ -34,3 +35,14 @@ def test_k13_son_durumdan_ileri_gidilemez():
     with pytest.raises(GecersizDurumGecisiHatasi):
         is_emri.durum_ilerlet()
     assert is_emri.durum == "Teslim edildi"
+
+
+def test_k14_teslim_edilmeyen_is_emri_kilitli_degil():
+    for durum in ("Bekliyor", "İşlemde", "Tamamlandı"):
+        IsEmri(1, durum=durum).kilit_kontrol()
+
+
+def test_k14_teslim_edilen_is_emri_kilitli():
+    is_emri = IsEmri(1, durum="Teslim edildi")
+    with pytest.raises(DogrulamaHatasi):
+        is_emri.kilit_kontrol()
