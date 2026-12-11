@@ -46,3 +46,25 @@ def test_k14_teslim_edilen_is_emri_kilitli():
     is_emri = IsEmri(1, durum="Teslim edildi")
     with pytest.raises(DogrulamaHatasi):
         is_emri.kilit_kontrol()
+
+
+def test_k11_kalem_ekle_gecerli_adet():
+    is_emri = IsEmri(1)
+    is_emri.kalem_ekle(1, 2, 450.5)
+    assert is_emri.kalemler == [{"parca_id": 1, "adet": 2, "birim_fiyat": 450.5}]
+
+
+def test_k11_ayni_parca_eklenince_adet_toplanir():
+    is_emri = IsEmri(1)
+    is_emri.kalem_ekle(1, 2, 450.5)
+    is_emri.kalem_ekle(1, 3, 450.5)
+    assert len(is_emri.kalemler) == 1
+    assert is_emri.kalemler[0]["adet"] == 5
+
+
+@pytest.mark.parametrize("adet", [0, -1, 2.5, True, "2", None])
+def test_k11_kalem_ekle_gecersiz_adet(adet):
+    is_emri = IsEmri(1)
+    with pytest.raises(DogrulamaHatasi):
+        is_emri.kalem_ekle(1, adet, 450.5)
+    assert is_emri.kalemler == []
