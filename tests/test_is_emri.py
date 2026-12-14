@@ -68,3 +68,91 @@ def test_k11_kalem_ekle_gecersiz_adet(adet):
     with pytest.raises(DogrulamaHatasi):
         is_emri.kalem_ekle(1, adet, 450.5)
     assert is_emri.kalemler == []
+
+# --- IsEmriServisi: stok, kilit ve durum kurallari ---
+from servisler import Servisler
+from veritabani import VeriTabani
+from hatalar import StokYetersizHatasi
+
+
+@pytest.fixture
+def kurulum():
+    db = VeriTabani(":memory:")
+    s = Servisler(db)
+    musteri = s.musteri.ekle(ad_soyad="Ali Veli", telefon="", eposta="")
+    cihaz = s.cihaz.ekle(musteri_id=musteri, tur="Laptop", marka="HP", model="X",
+                         seri_no="")
+    ram = s.parca.ekle(ad="RAM 8GB", birim_fiyat=450.5, stok=5)
+    is_emri = s.is_emri.ekle(cihaz_id=cihaz, aciklama="Yavaş", durum="Bekliyor",
+                             iscilik_ucreti=200)
+    yield s, ram, is_emri
+    db.kapat()
+
+
+def test_parca_eklenince_stok_duser_cikarilinca_geri_gelir(kurulum):
+    s, ram, e = kurulum
+    s.is_emri.parca_ekle(e, ram, 2)
+    assert s.parca.getir(ram).stok == 3
+    assert s.is_emri.toplam_maliyet(e) == 1101.0
+    s.is_emri.parca_adet_ayarla(e, ram, 1)
+    assert s.parca.getir(ram).stok == 4
+    s.is_emri.parca_cikar(e, ram)
+    assert s.parca.getir(ram).stok == 5
+    assert s.is_emri.parcalari_listele(e) == []
+
+
+def test_stok_yetersizse_hicbir_sey_degismez(kurulum):
+    s, ram, e = kurulum
+    s.is_emri.parca_ekle(e, ram, 2)
+    with pytest.raises(StokYetersizHatasi):
+        s.is_emri.parca_ekle(e, ram, 4)
+    with pytest.raises(StokYetersizHatasi):
+        s.is_emri.parca_adet_ayarla(e, ram, 9)
+    assert s.parca.getir(ram).stok == 3
+    assert s.is_emri.parcalari_listele(e)[0]["adet"] == 2
+
+
+def test_gecersiz_adet_stogu_degistirmez(kurulum):
+    s, ram, e = kurulum
+    for adet in (0, -1, 1.5, True):
+        with pytest.raises(DogrulamaHatasi):
+            s.is_emri.parca_ekle(e, ram, adet)
+    assert s.parca.getir(ram).stok == 5
+
+
+def test_teslim_edilince_parca_degistirilemez(kurulum):
+    s, ram, e = kurulum
+    s.is_emri.parca_ekle(e, ram, 2)
+    for _ in range(3):
+        s.is_emri.durum_ilerlet(e)
+    with pytest.raises(GecersizDurumGecisiHatasi):
+        s.is_emri.durum_ilerlet(e)
+    for islem in (lambda: s.is_emri.parca_ekle(e, ram, 1),
+                  lambda: s.is_emri.parca_adet_ayarla(e, ram, 1),
+                  lambda: s.is_emri.parca_cikar(e, ram)):
+        with pytest.raises(DogrulamaHatasi, match="değişiklik yapılamaz"):
+            islem()
+    assert s.parca.getir(ram).stok == 3
+
+
+def test_guncellemede_durum_atlanamaz(kurulum):
+    s, ram, e = kurulum
+    alanlar = dict(cihaz_id=1, aciklama="Yavaş", iscilik_ucreti=200)
+    with pytest.raises(GecersizDurumGecisiHatasi):
+        s.is_emri.guncelle(e, durum="Teslim edildi", **alanlar)
+    s.is_emri.guncelle(e, durum="İşlemde", **alanlar)
+    with pytest.raises(GecersizDurumGecisiHatasi):
+        s.is_emri.guncelle(e, durum="Bekliyor", **alanlar)
+
+
+def test_is_emri_silinince_teslim_edilmediyse_stok_geri_gelir(kurulum):
+    s, ram, e = kurulum
+    s.is_emri.parca_ekle(e, ram, 2)
+    s.is_emri.sil(e)
+    assert s.parca.getir(ram).stok == 5
+
+
+def test_cihazi_is_emri_olan_silinemez(kurulum):
+    s, ram, e = kurulum
+    with pytest.raises(DogrulamaHatasi, match="iş emri var"):
+        s.cihaz.sil(1)

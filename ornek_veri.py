@@ -39,7 +39,7 @@ PARCALAR = [
     ("Laptop Pili", 900.0, 3),
     ("Güç Kaynağı 500W", 750.0, 2),
     ("Termal Macun", 85.5, 25),
-    ("Laptop Ekranı 15.6\"", 2300.0, 0),
+    ("Laptop Ekranı 15.6\"", 2300.0, 1),  # kalem sonrası 0 kalır
     ("Klavye (TR Q)", 350.0, 7),
     ("Soğutucu Fan", 180.0, 15),
 ]
@@ -84,12 +84,16 @@ def doldur(servisler):
 
     is_emri_idleri = []
     for c, aciklama, durum, iscilik in IS_EMIRLERI:
+        # parca eklenebilsin diye hepsi Bekliyor acilir, durum kalemlerden sonra verilir
         id_ = servisler.is_emri.ekle(cihaz_id=cihaz_idleri[c], aciklama=aciklama,
-                                     durum=durum, iscilik_ucreti=iscilik)
+                                     durum="Bekliyor", iscilik_ucreti=iscilik)
         is_emri_idleri.append(id_)
 
     for e, p, adet in KALEMLER:
         servisler.is_emri.parca_ekle(is_emri_idleri[e], parca_idleri[p], adet)
+
+    for id_, (c, aciklama, durum, iscilik) in zip(is_emri_idleri, IS_EMIRLERI):
+        servisler.is_emri.db.is_emri_guncelle(id_, cihaz_idleri[c], aciklama, durum, iscilik)
 
 
 def main():

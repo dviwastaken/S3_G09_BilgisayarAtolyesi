@@ -120,19 +120,23 @@ def test_is_emri_kalemleri_durum_ve_filtre(uyg):
     assert db.is_emri_parca_getir(1, 1)["adet"] == 2
     ie.adet_girisi.setText("0")
     ie.adet_ayarla()
-    assert mesajlar[-1][0] == "hata" and "aralığın dışında" in mesajlar[-1][2]
+    assert mesajlar[-1][0] == "uyari" and "sıfırdan büyük" in mesajlar[-1][2]
+    assert db.parca_getir(1)["stok"] == 6  # 8 - 2
 
     ie.durum_ilerlet()
-    assert mesajlar[-1][0] == "bilgi"
+    assert db.is_emri_getir(1)["durum"] == "İşlemde"
     # 200 TL iscilik + 2 adet x 450,50 TL parca
     assert ie.maliyet_etiketi.text() == gui.tl(1101)
 
     ie.kalem_sec(1)
     ie.parca_cikar()
     assert db.is_emri_parca_getir(1, 1) is None
+    assert db.parca_getir(1)["stok"] == 8  # kalem cikinca stok geri geldi
 
-    ie.durum_filtre.setCurrentText("İşlemde")
+    ie.durum_filtre.setCurrentText("Bekliyor")
     assert len(ie.liste.cocuklar()) == 0
+    ie.durum_filtre.setCurrentText("İşlemde")
+    assert len(ie.liste.cocuklar()) == 1
     ie.durum_filtre.setCurrentText("Tümü")
     assert len(ie.liste.cocuklar()) == 1
 
@@ -145,7 +149,7 @@ def test_baglantili_kayit_silinemez(uyg):
     sayfa = pencere.sayfalar["Müşteriler"]
     sayfa.liste.sec("1")
     sayfa.sil()
-    assert mesajlar[-1][0] == "hata" and "ilişkili" in mesajlar[-1][2]
+    assert mesajlar[-1][0] == "uyari" and "cihazı var" in mesajlar[-1][2]
     assert db.musteri_getir(1) is not None
 
 
@@ -254,3 +258,86 @@ def test_giris_kutularinda_karakter_limiti_var(uyg):
     assert musteri.araclar["telefon"].validator().validate("0555 abc", 0)[0]         != musteri.araclar["telefon"].validator().validate("0555 111", 0)[0]
     assert pencere.sayfalar["Parça Stoğu"].araclar["stok"].maxLength() == 9
     assert pencere.sayfalar["Cihazlar"].araclar["marka"].maxLength() == 100
+
+
+def test_uctan_uca_senaryo(uyg):
+    pencere, db, mesajlar = uyg
+    sayfalar = pencere.sayfalar
+
+    # musteri: gecersiz telefon reddedilir
+    pencere.modul_ac("Müşteriler")
+    m = sayfalar["Müşteriler"]
+    doldur(m, ad_soyad="Ali Veli", telefon="123", eposta="")
+    m.ekle()
+    assert mesajlar[-1][0] == "uyari" and db.musteri_listele() == []
+    doldur(m, ad_soyad="Ali Veli", telefon="05551112233", eposta="")
+    m.ekle()
+    assert len(db.musteri_listele()) == 1
+
+    # cihaz: marka+model bos reddedilir
+    pencere.modul_ac("Cihazlar")
+    c = sayfalar["Cihazlar"]
+    doldur(c, musteri_id=secenekler(c, "musteri_id")[0], tur="Laptop",
+           marka="", model="", seri_no="")
+    c.ekle()
+    assert mesajlar[-1][0] == "uyari" and db.cihaz_listele() == []
+    doldur(c, musteri_id=secenekler(c, "musteri_id")[0], tur="Laptop",
+           marka="Lenovo", model="T14", seri_no="")
+    c.ekle()
+    assert len(db.cihaz_listele()) == 1
+
+    # parca
+    pencere.modul_ac("Parça Stoğu")
+    p = sayfalar["Parça Stoğu"]
+    doldur(p, ad="RAM 8GB", birim_fiyat="450,50", stok="5")
+    p.ekle()
+    assert db.parca_getir(1)["stok"] == 5
+
+    # is emri: 2 RAM -> stok 3, toplam 1.101,00 TL
+    pencere.modul_ac("İş Emirleri")
+    ie = sayfalar["İş Emirleri"]
+    doldur(ie, cihaz_id=secenekler(ie, "cihaz_id")[0], durum="Bekliyor",
+           aciklama="Yavaş", iscilik_ucreti="200")
+    ie.ekle()
+    ie.liste.sec("1")
+    ie.parca_kutu.setCurrentIndex(0)
+    ie.adet_girisi.setText("2")
+    ie.parca_ekle()
+    assert db.parca_getir(1)["stok"] == 3
+    assert ie.maliyet_etiketi.text() == "1.101,00 TL"
+
+    # 4 RAM daha: stok yetersiz, hicbir sey degismez
+    ie.adet_girisi.setText("4")
+    ie.parca_ekle()
+    assert mesajlar[-1][0] == "uyari" and "stok yetersiz" in mesajlar[-1][2]
+    assert db.parca_getir(1)["stok"] == 3
+    assert db.is_emri_parca_getir(1, 1)["adet"] == 2
+
+    # kalemi cikar: stok geri artar
+    ie.kalem_sec(1)
+    ie.parca_cikar()
+    assert db.parca_getir(1)["stok"] == 5
+    ie.parca_kutu.setCurrentIndex(0)
+    ie.adet_girisi.setText("2")
+    ie.parca_ekle()
+
+    # Bekliyor -> Isleme -> Tamamlandi -> Teslim edildi
+    for beklenen in ("İşlemde", "Tamamlandı", "Teslim edildi"):
+        ie.durum_ilerlet()
+        assert db.is_emri_getir(1)["durum"] == beklenen
+    ie.durum_ilerlet()  # teslim edilmisten ileri gidilemez
+    assert mesajlar[-1][0] == "uyari"
+
+    # teslimden sonra parca eklenemez
+    ie.parca_kutu.setCurrentIndex(0)
+    ie.adet_girisi.setText("1")
+    ie.parca_ekle()
+    assert mesajlar[-1][0] == "uyari" and "değişiklik yapılamaz" in mesajlar[-1][2]
+    assert db.parca_getir(1)["stok"] == 3
+
+    # cihazi olan musteri silinemez
+    pencere.modul_ac("Müşteriler")
+    m.liste.sec("1")
+    m.sil()
+    assert mesajlar[-1][0] == "uyari" and "cihazı var" in mesajlar[-1][2]
+    assert db.musteri_getir(1) is not None

@@ -683,6 +683,7 @@ class IsEmriSekmesi(CrudSekmesi):
     def __init__(self, parca_servisi, **kwargs):
         self.parca_servisi = parca_servisi
         self.parca_haritasi = {}
+        self.parca_haritasi_eski = {}
         super().__init__(**kwargs)
 
     def _arac_cubugu_ek(self, yerlesim):
@@ -769,15 +770,17 @@ class IsEmriSekmesi(CrudSekmesi):
         self._kalemleri_listele()
 
     def _parca_secenekleri(self):
+        self.parca_haritasi_eski = self.parca_haritasi
         self.parca_haritasi = {
             f"#{p['id']} {p['ad']} (stok: {p['stok']})": p["id"]
             for p in self.parca_servisi.listele()}
-        onceki = self.parca_kutu.currentText()
+        # etiketteki stok degisince metin degisiyor, o yuzden secimi parca no'ya gore koruyoruz
+        onceki_id = self.parca_haritasi_eski.get(self.parca_kutu.currentText())
         self.parca_kutu.clear()
         self.parca_kutu.addItems(list(self.parca_haritasi))
         yeni_ekle_ogesi_koy(self.parca_kutu, self.palet_al()["vurgu_yazi"])
-        self.parca_kutu.setCurrentIndex(
-            self.parca_kutu.findText(onceki) if onceki and onceki != YENI_EKLE else -1)
+        etiket = next((e for e, i in self.parca_haritasi.items() if i == onceki_id), "")
+        self.parca_kutu.setCurrentIndex(self.parca_kutu.findText(etiket) if etiket else -1)
 
     def _kalemleri_listele(self):
         onceki = self.kalem_secili()

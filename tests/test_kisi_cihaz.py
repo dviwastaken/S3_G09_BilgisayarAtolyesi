@@ -183,17 +183,36 @@ def test_cihaz_servisi_ekle_listele_guncelle_sil(servisler, musteri_id):
 def test_cihaz_servisi_gecersiz_girdi(servisler, musteri_id):
     s = servisler.cihaz
     with pytest.raises(DogrulamaHatasi):
-        s.ekle(musteri_id=musteri_id, tur="Tablet", marka="", model="", seri_no="")
+        s.ekle(musteri_id=musteri_id, tur="Tablet", marka="HP", model="X", seri_no="")
     with pytest.raises(DogrulamaHatasi):
-        s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="a b")
+        s.ekle(musteri_id=musteri_id, tur="Laptop", marka="HP", model="X", seri_no="a b")
     with pytest.raises(DogrulamaHatasi):
-        s.ekle(musteri_id=0, tur="Laptop", marka="", model="", seri_no="")
+        s.ekle(musteri_id=0, tur="Laptop", marka="HP", model="X", seri_no="")
     assert s.listele() == []
+
+
+def test_cihaz_marka_ve_model_birlikte_bos_olamaz(servisler, musteri_id):
+    s = servisler.cihaz
+    with pytest.raises(DogrulamaHatasi, match="Marka veya model"):
+        s.ekle(musteri_id=musteri_id, tur="Laptop", marka="  ", model="", seri_no="")
+    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="Lenovo", model="", seri_no="")
+    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="T14", seri_no="")
+    with pytest.raises(DogrulamaHatasi, match="Marka veya model"):
+        s.guncelle(1, musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="")
+    assert len(s.listele()) == 2
+
+
+def test_cihazi_olan_musteri_silinemez(servisler, musteri_id):
+    servisler.cihaz.ekle(musteri_id=musteri_id, tur="Laptop", marka="HP",
+                         model="X", seri_no="")
+    with pytest.raises(DogrulamaHatasi, match="cihazı var"):
+        servisler.musteri.sil(musteri_id)
+    assert len(servisler.musteri.listele()) == 1
 
 
 def test_cihaz_servisi_olmayan_musteri_veritabani_reddeder(servisler):
     with pytest.raises(sqlite3.IntegrityError):
-        servisler.cihaz.ekle(musteri_id=999, tur="Laptop", marka="", model="", seri_no="")
+        servisler.cihaz.ekle(musteri_id=999, tur="Laptop", marka="HP", model="X", seri_no="")
 
 
 def test_kisi_uzunluk_sinirlari():
@@ -241,22 +260,22 @@ def test_musteri_guncellerken_kendi_bilgisiyle_cakismaz(servisler):
 
 def test_ayni_seri_no_iki_cihaza_verilemez(servisler, musteri_id):
     s = servisler.cihaz
-    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="SN1")
+    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="HP", model="X", seri_no="SN1")
     with pytest.raises(DogrulamaHatasi):
-        s.ekle(musteri_id=musteri_id, tur="Masaüstü", marka="", model="", seri_no="sn1")
+        s.ekle(musteri_id=musteri_id, tur="Masaüstü", marka="HP", model="X", seri_no="sn1")
     # seri no bos olan cihazlar birbiriyle cakismaz
-    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="")
-    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="")
+    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="HP", model="X", seri_no="")
+    s.ekle(musteri_id=musteri_id, tur="Laptop", marka="HP", model="X", seri_no="")
     assert len(s.listele()) == 3
 
 
 def test_cihaz_guncellerken_seri_no_cakismasi(servisler, musteri_id):
     s = servisler.cihaz
-    a = s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="SN1")
-    b = s.ekle(musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="SN2")
+    a = s.ekle(musteri_id=musteri_id, tur="Laptop", marka="HP", model="X", seri_no="SN1")
+    b = s.ekle(musteri_id=musteri_id, tur="Laptop", marka="HP", model="X", seri_no="SN2")
     s.guncelle(a, musteri_id=musteri_id, tur="Laptop", marka="HP", model="", seri_no="SN1")
     with pytest.raises(DogrulamaHatasi):
-        s.guncelle(b, musteri_id=musteri_id, tur="Laptop", marka="", model="", seri_no="SN1")
+        s.guncelle(b, musteri_id=musteri_id, tur="Laptop", marka="HP", model="X", seri_no="SN1")
 
 
 def test_ayni_isimli_parca_iki_kez_eklenemez(servisler):
@@ -268,8 +287,8 @@ def test_ayni_isimli_parca_iki_kez_eklenemez(servisler):
 
 
 def test_is_emri_guncellerken_baska_isle_cakisma(servisler, musteri_id):
-    cihaz = servisler.cihaz.ekle(musteri_id=musteri_id, tur="Laptop", marka="",
-                                 model="", seri_no="")
+    cihaz = servisler.cihaz.ekle(musteri_id=musteri_id, tur="Laptop", marka="HP",
+                                 model="X", seri_no="")
     s = servisler.is_emri
     a = s.ekle(cihaz_id=cihaz, aciklama="Açılmıyor", durum="Bekliyor", iscilik_ucreti=0)
     b = s.ekle(cihaz_id=cihaz, aciklama="Ekran kırık", durum="Bekliyor", iscilik_ucreti=0)
