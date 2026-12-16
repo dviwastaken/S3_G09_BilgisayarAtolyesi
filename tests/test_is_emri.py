@@ -69,6 +69,50 @@ def test_k11_kalem_ekle_gecersiz_adet(adet):
         is_emri.kalem_ekle(1, adet, 450.5)
     assert is_emri.kalemler == []
 
+
+def test_kalem_cikar_parcayi_listeden_siler():
+    is_emri = IsEmri(1)
+    is_emri.kalem_ekle(1, 2, 450.5)
+    is_emri.kalem_ekle(2, 1, 600)
+    is_emri.kalem_cikar(1)
+    assert is_emri.kalemler == [{"parca_id": 2, "adet": 1, "birim_fiyat": 600}]
+
+
+def test_kalem_cikar_listede_olmayan_parca():
+    is_emri = IsEmri(1)
+    is_emri.kalem_ekle(1, 2, 450.5)
+    with pytest.raises(DogrulamaHatasi):
+        is_emri.kalem_cikar(99)
+    assert len(is_emri.kalemler) == 1
+
+
+def test_k15_toplam_maliyet_elle_hesap():
+    is_emri = IsEmri(1, iscilik_ucreti=200)
+    is_emri.kalem_ekle(1, 2, 450.5)
+    is_emri.kalem_ekle(2, 1, 600)
+    # 200 iscilik + 2 x 450.5 + 1 x 600 = 1701
+    assert is_emri.toplam_maliyet() == 1701.0
+
+
+def test_k15_kalem_yokken_maliyet_iscilik_kadar():
+    assert IsEmri(1, iscilik_ucreti=200).toplam_maliyet() == 200
+
+
+def test_k15_kalem_cikarinca_maliyet_duser():
+    is_emri = IsEmri(1, iscilik_ucreti=200)
+    is_emri.kalem_ekle(1, 2, 450.5)
+    is_emri.kalem_ekle(2, 1, 600)
+    is_emri.kalem_cikar(2)
+    # 200 iscilik + 2 x 450.5 = 1101
+    assert is_emri.toplam_maliyet() == 1101.0
+
+
+def test_k15_teslim_edilen_is_emrinin_maliyeti_hesaplanir():
+    is_emri = IsEmri(1, durum="Teslim edildi", iscilik_ucreti=200)
+    is_emri.kalem_ekle(1, 2, 450.5)
+    assert is_emri.toplam_maliyet() == 1101.0
+
+
 # --- IsEmriServisi: stok, kilit ve durum kurallari ---
 from servisler import Servisler
 from veritabani import VeriTabani
