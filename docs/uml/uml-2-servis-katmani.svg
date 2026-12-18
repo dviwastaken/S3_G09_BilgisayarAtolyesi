@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1780" height="900" viewBox="0 0 1780 900" font-family="DejaVu Sans, Arial, sans-serif" font-size="13">
+<defs>
+<marker id="ucgen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="14" markerHeight="14" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L12,6 L0,12 z" fill="#fff" stroke="#333" stroke-width="1.2"/></marker>
+<marker id="ok" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,1 L11,6 L0,11" fill="none" stroke="#333" stroke-width="1.3"/></marker>
+<marker id="elmas" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="18" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,5 L8,1 L15,5 L8,9 z" fill="#333"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="24" y="34" font-size="20" font-weight="bold">Şekil 2 · UML sınıf diyagramı: servis ve veritabanı katmanı</text>
+<path d="M129.0,242 L144.0,330" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ok)"/>
+<text x="142.5" y="280.0" font-size="11.5" fill="#222">kullanır</text>
+<path d="M491.5,330 L491.5,248 L635.0,248 L635.0,188" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ucgen)"/>
+<path d="M802.5,330 L802.5,248 L635.0,248 L635.0,188" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ucgen)"/>
+<path d="M1136.0,330 L1136.0,248 L635.0,248 L635.0,188" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ucgen)"/>
+<path d="M248,442.5 L278,442.5 L278,546 L1440,546" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#elmas)"/>
+<text x="284" y="540" font-size="11.5">1</text>
+<path d="M420,546 L420,480" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ok)"/>
+<text x="426" y="496" font-size="11.5">1</text>
+<path d="M720,546 L720,498" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ok)"/>
+<text x="726" y="514" font-size="11.5">1</text>
+<path d="M1020,546 L1020,516" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ok)"/>
+<text x="1026" y="532" font-size="11.5">1</text>
+<path d="M1440,546 L1440,462" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ok)"/>
+<text x="1446" y="478" font-size="11.5">1</text>
+<path d="M1292,370 L1400,370" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ok)"/>
+<text x="1296" y="364" font-size="11">stok işlemleri</text>
+<path d="M536.1,480 L536.1,601 L904.5,601 L904.5,660" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#ok)"/>
+<path d="M851.5,498 L851.5,601 L904.5,601 L904.5,660" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#ok)"/>
+<path d="M1198.4,516 L1198.4,601 L904.5,601 L904.5,660" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#ok)"/>
+<path d="M1586.9,462 L1586.9,601 L904.5,601 L904.5,660" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#ok)"/>
+<text x="912.5" y="621" font-size="11.5">db</text>
+<rect x="40" y="110" width="178" height="132" fill="#f1f1f4" stroke="#6b6b78" stroke-width="1.5" rx="3"/>
+<text x="129.0" y="130" text-anchor="middle" font-size="11" font-style="italic" fill="#444">«QMainWindow» gui.py</text>
+<text x="129.0" y="148" text-anchor="middle" font-weight="bold">Uygulama</text>
+<line x1="40" y1="154" x2="218" y2="154" stroke="#6b6b78"/>
+<text x="48" y="172.0">+ servisler: Servisler</text>
+<text x="48" y="190.0">+ sayfalar: dict</text>
+<line x1="40" y1="198" x2="218" y2="198" stroke="#6b6b78"/>
+<text x="48" y="216.0">+ modul_ac(ad)</text>
+<text x="48" y="234.0">+ yenile()</text>
+<rect x="40" y="330" width="208" height="150" fill="#f1f1f4" stroke="#6b6b78" stroke-width="1.5" rx="3"/>
+<text x="144.0" y="350" text-anchor="middle" font-size="11" font-style="italic" fill="#444">«facade»</text>
+<text x="144.0" y="368" text-anchor="middle" font-weight="bold">Servisler</text>
+<line x1="40" y1="374" x2="248" y2="374" stroke="#6b6b78"/>
+<text x="48" y="392.0">+ musteri: MusteriServisi</text>
+<text x="48" y="410.0">+ cihaz: CihazServisi</text>
+<text x="48" y="428.0">+ parca: ParcaServisi</text>
+<text x="48" y="446.0">+ is_emri: IsEmriServisi</text>
+<line x1="40" y1="454" x2="248" y2="454" stroke="#6b6b78"/>
+<text x="48" y="472.0">+ __init__(db: VeriTabani)</text>
+<rect x="560" y="110" width="150" height="78" fill="#f1f1f4" stroke="#6b6b78" stroke-width="1.5" rx="3"/>
+<text x="635.0" y="130" text-anchor="middle" font-weight="bold">_Servis</text>
+<line x1="560" y1="136" x2="710" y2="136" stroke="#6b6b78"/>
+<text x="568" y="154.0">+ db: VeriTabani</text>
+<line x1="560" y1="162" x2="710" y2="162" stroke="#6b6b78"/>
+<text x="568" y="180.0">+ __init__(db)</text>
+<rect x="380" y="330" width="223" height="150" fill="#e8f1fb" stroke="#2f6db5" stroke-width="1.5" rx="3"/>
+<text x="491.5" y="350" text-anchor="middle" font-weight="bold">MusteriServisi</text>
+<line x1="380" y1="356" x2="603" y2="356" stroke="#2f6db5"/>
+<line x1="380" y1="382" x2="603" y2="382" stroke="#2f6db5"/>
+<text x="388" y="400.0">+ listele() / nesneler()</text>
+<text x="388" y="418.0">+ ekle(**alanlar): int</text>
+<text x="388" y="436.0">+ guncelle(id_, **alanlar)</text>
+<text x="388" y="454.0">+ sil(id_)</text>
+<text x="388" y="472.0">- _musteri_cakisma_kontrol()</text>
+<rect x="680" y="330" width="245" height="168" fill="#e8f1fb" stroke="#2f6db5" stroke-width="1.5" rx="3"/>
+<text x="802.5" y="350" text-anchor="middle" font-weight="bold">CihazServisi</text>
+<line x1="680" y1="356" x2="925" y2="356" stroke="#2f6db5"/>
+<line x1="680" y1="382" x2="925" y2="382" stroke="#2f6db5"/>
+<text x="688" y="400.0">+ listele() / nesneler()</text>
+<text x="688" y="418.0">+ ekle(tur, **alanlar): int</text>
+<text x="688" y="436.0">+ guncelle(id_, tur, **alanlar)</text>
+<text x="688" y="454.0">+ sil(id_)</text>
+<text x="688" y="472.0">- _marka_model_kontrol()</text>
+<text x="688" y="490.0">- _seri_no_kontrol()</text>
+<rect x="980" y="330" width="312" height="186" fill="#fdf1e3" stroke="#c2702a" stroke-width="1.5" rx="3"/>
+<text x="1136.0" y="350" text-anchor="middle" font-weight="bold">IsEmriServisi</text>
+<line x1="980" y1="356" x2="1292" y2="356" stroke="#c2702a"/>
+<text x="988" y="374.0">+ parca_servisi: ParcaServisi</text>
+<line x1="980" y1="382" x2="1292" y2="382" stroke="#c2702a"/>
+<text x="988" y="400.0">+ ekle / guncelle / sil</text>
+<text x="988" y="418.0">+ parca_ekle(is_emri_id, parca_id, adet)</text>
+<text x="988" y="436.0">+ parca_adet_ayarla(...)</text>
+<text x="988" y="454.0">+ parca_cikar(is_emri_id, parca_id)</text>
+<text x="988" y="472.0">+ toplam_maliyet(is_emri_id): float</text>
+<text x="988" y="490.0">+ durum_ilerlet(is_emri_id)</text>
+<text x="988" y="508.0">- _durum_gecisi_kontrol()</text>
+<rect x="1400" y="330" width="267" height="132" fill="#eaf6ee" stroke="#2e8b57" stroke-width="1.5" rx="3"/>
+<text x="1533.5" y="350" text-anchor="middle" font-weight="bold">ParcaServisi</text>
+<line x1="1400" y1="356" x2="1667" y2="356" stroke="#2e8b57"/>
+<text x="1408" y="374.0">+ db: VeriTabani</text>
+<line x1="1400" y1="382" x2="1667" y2="382" stroke="#2e8b57"/>
+<text x="1408" y="400.0">+ listele() / nesneler() / getir()</text>
+<text x="1408" y="418.0">+ ekle / guncelle / sil</text>
+<text x="1408" y="436.0">+ stok_dus(parca_id, adet)</text>
+<text x="1408" y="454.0">+ stok_geri_ekle(parca_id, adet)</text>
+<rect x="760" y="660" width="289" height="168" fill="#f1f1f4" stroke="#6b6b78" stroke-width="1.5" rx="3"/>
+<text x="904.5" y="680" text-anchor="middle" font-size="11" font-style="italic" fill="#444">«SQLite»</text>
+<text x="904.5" y="698" text-anchor="middle" font-weight="bold">VeriTabani</text>
+<line x1="760" y1="704" x2="1049" y2="704" stroke="#6b6b78"/>
+<text x="768" y="722.0">+ baglanti: sqlite3.Connection</text>
+<line x1="760" y1="730" x2="1049" y2="730" stroke="#6b6b78"/>
+<text x="768" y="748.0">+ islem() «contextmanager»</text>
+<text x="768" y="766.0">+ musteri_* / cihaz_* / parca_*</text>
+<text x="768" y="784.0">+ is_emri_* / is_emrine_parca_ekle()</text>
+<text x="768" y="802.0">+ parca_stok_degistir(parca_id, fark)</text>
+<text x="768" y="820.0">+ kapat()</text>
+<rect x="1240" y="690" width="500" height="80" fill="#fffbe6" stroke="#b9a64a"/>
+<text x="1252" y="714" font-size="12">Servisler model nesnesini oluşturup doğrular (ör. Musteri(**alanlar)),</text>
+<text x="1252" y="734" font-size="12">geçersizse DogrulamaHatasi fırlatır; geçerliyse VeriTabani&#x27;na yazar.</text>
+<text x="1252" y="754" font-size="12">Stok değişiklikleri db.islem() içinde: hata olursa hiçbir şey değişmez.</text>
+<text x="30" y="885" font-size="12" fill="#555">Renkler: mavi A (Kişi/Cihaz), yeşil B (Parça), turuncu C (İş Emri), gri ortak altyapı · Elmas: kompozisyon · Kesik ok: bağımlılık</text>
+</svg>
